@@ -1,36 +1,139 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Simple Finance Tracker
+
+A mobile-first web application for tracking personal income and expenses with a visual half-circle chart representation. Built with Next.js, TypeScript, Tailwind CSS, and ShadCN/ui components.
+
+## Features
+
+- 📊 **Visual Dashboard**: Half-circle chart showing current month's income vs expenses
+- 📱 **Mobile-First Design**: Optimized for mobile devices with responsive layout
+- 💾 **Local Storage**: SQLite database for secure, local data storage
+- ➕ **Easy Entry**: Floating action button for quick transaction entry
+- 📝 **Transaction Management**: Add, edit, and delete transactions
+- 🔄 **Pull-to-Refresh**: Native mobile interaction for data updates
+- 🎨 **Modern UI**: Clean interface using ShadCN/ui components
+- 🌙 **Theme Support**: Built-in dark/light mode support
+
+## Tech Stack
+
+- **Frontend**: Next.js 15, React 19, TypeScript
+- **Styling**: Tailwind CSS, ShadCN/ui
+- **Database**: SQLite with better-sqlite3
+- **Charts**: Custom SVG half-circle implementation
+- **Date Handling**: date-fns
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
+- Node.js 18+ 
+- npm or yarn
+
+### Installation
+
+1. Clone the repository:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <repository-url>
+cd simple-finance-tracker
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Install dependencies:
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Run the development server:
+```bash
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Learn More
+### Building for Production
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run build
+npm start
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+├── app/                    # Next.js app directory
+│   ├── api/               # API routes
+│   │   ├── transactions/  # Transaction CRUD endpoints
+│   │   └── summary/       # Financial summary endpoint
+│   ├── globals.css        # Global styles
+│   ├── layout.tsx         # Root layout
+│   └── page.tsx           # Main page component
+├── components/            # React components
+│   ├── ui/               # ShadCN/ui components
+│   │   └── half-circle-chart.tsx
+│   ├── bottom-navigation.tsx
+│   ├── dashboard-page.tsx
+│   ├── floating-action-button.tsx
+│   ├── settings-page.tsx
+│   ├── transaction-form.tsx
+│   ├── transaction-list.tsx
+│   └── transactions-page.tsx
+└── lib/                  # Utility functions
+    ├── database.ts       # SQLite database setup
+    └── utils.ts          # ShadCN utility functions
+```
 
-## Deploy on Vercel
+## Database Schema
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The application uses SQLite with a single `transactions` table:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```sql
+CREATE TABLE transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  amount DECIMAL(10,2) NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
+  date DATE NOT NULL,
+  description TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+## API Endpoints
+
+- `GET /api/transactions` - Get all transactions
+- `POST /api/transactions` - Create new transaction
+- `GET /api/transactions/[id]` - Get transaction by ID
+- `PUT /api/transactions/[id]` - Update transaction
+- `DELETE /api/transactions/[id]` - Delete transaction
+- `GET /api/summary` - Get financial summary
+
+## Mobile-First Design
+
+The application is designed with mobile devices in mind:
+
+- **Bottom Navigation**: Easy thumb navigation
+- **Floating Action Button**: Quick access to add transactions
+- **Pull-to-Refresh**: Native mobile interaction
+- **Touch-Friendly**: Large touch targets and proper spacing
+- **Responsive**: Works on all screen sizes
+
+## Data Privacy
+
+- All data is stored locally using SQLite
+- No cloud synchronization or external data transmission
+- Data remains on your device for maximum privacy
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
+
+## License
+
+This project is licensed under the MIT License.
+
+## Support
+
+For support or questions, please open an issue in the repository.

@@ -1,103 +1,150 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+import { BottomNavigation } from '@/components/bottom-navigation';
+import { FloatingActionButton } from '@/components/floating-action-button';
+import { DashboardPage } from '@/components/dashboard-page';
+import { TransactionsPage } from '@/components/transactions-page';
+import { SettingsPage } from '@/components/settings-page';
+import { Transaction } from '@/lib/database';
+
+export default function HomePage() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [dashboardRefreshTrigger, setDashboardRefreshTrigger] = useState(0);
+
+  // Fetch transactions on component mount
+  useEffect(() => {
+    fetchTransactions();
+  }, []);
+
+  const fetchTransactions = async () => {
+    try {
+      const response = await fetch('/api/transactions');
+      if (response.ok) {
+        const data = await response.json();
+        setTransactions(data.transactions);
+      }
+    } catch (error) {
+      console.error('Error fetching transactions:', error);
+    }
+  };
+
+  const handleTransactionAdd = async (transactionData: Omit<Transaction, 'id' | 'created_at' | 'updated_at'>) => {
+    console.log('HomePage: handleTransactionAdd called with:', transactionData);
+    try {
+      const response = await fetch('/api/transactions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(transactionData),
+      });
+
+      console.log('HomePage: API response status:', response.status);
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('HomePage: Transaction added successfully:', data);
+        setTransactions(prev => [data.transaction, ...prev]);
+        setDashboardRefreshTrigger(prev => prev + 1); // Trigger dashboard refresh
+      } else {
+        const errorData = await response.json();
+        console.error('HomePage: API error:', errorData);
+      }
+    } catch (error) {
+      console.error('HomePage: Error adding transaction:', error);
+    }
+  };
+
+  const handleTransactionUpdate = async (id: number, transactionData: Omit<Transaction, 'id' | 'created_at' | 'updated_at'>) => {
+    try {
+      const response = await fetch(`/api/transactions/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(transactionData),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setTransactions(prev => 
+          prev.map(t => t.id === id ? data.transaction : t)
+        );
+        setDashboardRefreshTrigger(prev => prev + 1); // Trigger dashboard refresh
+      }
+    } catch (error) {
+      console.error('Error updating transaction:', error);
+    }
+  };
+
+  const handleTransactionDelete = async (id: number) => {
+    try {
+      const response = await fetch(`/api/transactions/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        setTransactions(prev => prev.filter(t => t.id !== id));
+        setDashboardRefreshTrigger(prev => prev + 1); // Trigger dashboard refresh
+      }
+    } catch (error) {
+      console.error('Error deleting transaction:', error);
+    }
+  };
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+  };
+
+  const renderActiveTab = () => {
+    switch (activeTab) {
+      case 'dashboard':
+        return (
+          <DashboardPage
+            onTransactionUpdate={handleTransactionUpdate}
+            onTransactionDelete={handleTransactionDelete}
+            refreshTrigger={dashboardRefreshTrigger}
+          />
+        );
+      case 'transactions':
+        return (
+          <TransactionsPage
+            onTransactionUpdate={handleTransactionUpdate}
+            onTransactionDelete={handleTransactionDelete}
+          />
+        );
+      case 'settings':
+        return <SettingsPage />;
+      default:
+        return (
+          <main className="finance-app-welcome-page" aria-label="Welcome page">
+            <section className="finance-app-welcome-content">
+              <div className="finance-app-welcome-placeholder">
+                <div className="finance-app-welcome-icon">📊</div>
+                <p className="finance-app-welcome-text">Welcome to Simple Finance Tracker</p>
+              </div>
+            </section>
+          </main>
+        );
+    }
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="finance-app-container" role="application" aria-label="Simple Finance Tracker">
+      {/* Main Content */}
+      <main className="finance-app-main-content">
+        <div className="finance-app-content-wrapper">
+          {renderActiveTab()}
         </div>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+      {/* Floating Action Button - Show on all tabs */}
+      <FloatingActionButton onTransactionAdd={handleTransactionAdd} />
+
+      {/* Bottom Navigation */}
+      <BottomNavigation activeTab={activeTab} onTabChange={handleTabChange} />
     </div>
   );
 }
